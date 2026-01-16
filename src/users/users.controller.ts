@@ -9,6 +9,13 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @UseGuards(AuthGuard('jwt'))
+  @Get('profile')
+  async getProfile(@Req() req: any) {
+    const userId = req.user.sub;
+    return this.usersService.getProfile(userId);
+  }
+  
+  @UseGuards(AuthGuard('jwt'))
   @Patch('profile')
   async updateProfile(@Req() req: any, @Body() updateProfileDto: UpdateProfileDto) {
     const userId = req.user.sub;
