@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { Announcement } from './entities/announcement.entity';
@@ -63,5 +63,21 @@ export class AnnouncementsService {
     }
 
     return { announcement_id: savedAnnouncement.id };
+  }
+
+  async updateMaterials(announcementId: number, materials: any[]) {
+    // Check if announcement exists
+    const announcement = await this.repo.findOne({ 
+      where: { id: announcementId} 
+    });
+
+    if (!announcement) {
+      throw new NotFoundException('Announcement not found');
+    }
+
+    // Direct replacement of the array
+    announcement.materials = materials;
+    
+    return this.repo.save(announcement);
   }
 }

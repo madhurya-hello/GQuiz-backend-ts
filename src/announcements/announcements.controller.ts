@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req, Param } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { AuthGuard } from '@nestjs/passport'; 
@@ -12,5 +12,14 @@ export class AnnouncementsController {
   create(@Body() createDto: CreateAnnouncementDto, @Req() req: any) {
     const userId = req.user.sub; 
     return this.announcementsService.create(createDto, userId);
+  }
+
+  @Post(':announcement_id/upload')
+  @UseGuards(AuthGuard('jwt'))
+  async uploadMaterials(
+    @Param('announcement_id') announcementId: number,
+    @Body('materials') materials: any[],
+  ) {
+    return this.announcementsService.updateMaterials(+announcementId, materials);
   }
 }
