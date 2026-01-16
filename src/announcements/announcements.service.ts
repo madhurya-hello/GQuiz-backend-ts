@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Announcement } from './entities/announcement.entity';
+import { Announcement, AnnouncementState } from './entities/announcement.entity';
 import { AnnouncementSubmission } from './entities/announcement-submission.entity';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -177,16 +177,26 @@ export class AnnouncementsService {
   }
 
   async gradeSubmission(announcementId: number, userId: number, grade: number) {
-  const submission = await this.submissionRepo.findOne({
-    where: { announcement_id: announcementId, user_id: userId },
-  });
+    const submission = await this.submissionRepo.findOne({
+      where: { announcement_id: announcementId, user_id: userId },
+    });
 
-  if (!submission) {
-    throw new NotFoundException('Submission not found for this user and announcement');
+    if (!submission) {
+      throw new NotFoundException('Submission not found for this user and announcement');
+    }
+
+    submission.marks_secured = grade;
+
+    return this.submissionRepo.save(submission);
   }
 
-  submission.marks_secured = grade;
-
-  return this.submissionRepo.save(submission);
-}
+  async updateVisibility(id: number, state: AnnouncementState) {
+    const announcement = await this.repo.findOne({ where: { id } });
+    if (!announcement) {
+      throw new NotFoundException('Announcement not found');
+    }
+    
+    announcement.state = state;
+    return this.repo.save(announcement);
+  }
 }

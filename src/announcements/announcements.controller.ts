@@ -1,6 +1,7 @@
 import { Controller, Post, Body, UseGuards, Req, Param, Get, Patch } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
+import { AnnouncementState } from './entities/announcement.entity';
 import { AuthGuard } from '@nestjs/passport'; 
 
 @Controller('announcements')
@@ -50,5 +51,14 @@ export class AnnouncementsController {
     @Body('grade') grade: number,
   ) {
     return this.announcementsService.gradeSubmission(+announcementId, +userId, grade);
+  }
+
+  @Patch(':announcement_id/visibility')
+  @UseGuards(AuthGuard('jwt'))
+  async updateVisibility(
+    @Param('announcement_id') announcementId: number,
+    @Body('state') state: AnnouncementState,
+  ) {
+    return this.announcementsService.updateVisibility(+announcementId, state);
   }
 }
