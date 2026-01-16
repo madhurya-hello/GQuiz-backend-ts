@@ -1,4 +1,13 @@
-import { Controller, Post, Body,Headers, Get, UseGuards, Req ,BadRequestException} from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Headers,
+  Get,
+  UseGuards,
+  Req,
+  BadRequestException,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
@@ -11,14 +20,16 @@ export class AuthController {
   signup(
     @Body() createUserDto: any,
     @Headers('x-client-type') clientType: string,
-    @Headers('x-device-key') deviceKey: string
+    @Headers('x-device-key') deviceKey: string,
   ) {
     console.log('Client Type:', clientType);
     console.log('Device Key:', deviceKey);
 
     // Validate Device Key for Mobile
     if (clientType === 'mobile' && !deviceKey) {
-      throw new BadRequestException('Device key is missing. Please restart the app.');
+      throw new BadRequestException(
+        'Device key is missing. Please restart the app.',
+      );
     }
 
     // Pass the deviceKey separately to the service
@@ -30,10 +41,11 @@ export class AuthController {
     return this.authService.signin(data);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt-refresh')) // Use the new strategy name
   @Post('refresh')
-  refreshTokens(@Req() req: any, @Body() body: any) {
-    const userId = req.user.sub; 
-    return this.authService.refreshTokens(userId, body.refreshToken);
+  refreshTokens(@Req() req: any) {
+    const userId = req.user.sub;
+    const refreshToken = req.user.refreshToken;
+    return this.authService.refreshTokens(userId, refreshToken);
   }
 }
