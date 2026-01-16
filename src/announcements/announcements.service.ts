@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Announcement } from './entities/announcement.entity';
+import { AnnouncementSubmission } from './entities/announcement-submission.entity';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UserProfile } from '../users/entities/user-profile.entity';
@@ -11,6 +12,7 @@ import { ClassMember, MemberStatus } from '../classes/entities/class-member.enti
 export class AnnouncementsService {
   constructor(
     @InjectRepository(Announcement) private repo: Repository<Announcement>,
+    @InjectRepository(AnnouncementSubmission) private submissionRepo: Repository<AnnouncementSubmission>,
     @InjectRepository(UserProfile) private profileRepo: Repository<UserProfile>,
     @InjectRepository(ClassMember) private memberRepo: Repository<ClassMember>,
     private notificationsService: NotificationsService,
@@ -79,5 +81,34 @@ export class AnnouncementsService {
     announcement.materials = materials;
     
     return this.repo.save(announcement);
+  }
+
+  async submitAssignment(userId: number, announcementId: number, uploads: any[]) {
+    const announcement = await this.repo.findOne({ where: { id: announcementId } });
+    if (!announcement) {
+      throw new NotFoundException('Announcement not found');
+    }
+
+    let submission = await this.submissionRepo.findOne({
+      where: { user_id: userId, announcement_id: announcementId },
+    });
+
+    if (submission) {
+      // UPDATE
+      submission.uploads = uploads;
+      submission.updated_at = new Date();
+    } else {
+      // CREATE
+      submission = this.submissionRepo.create({
+        user_id: userId,
+        announcement_id: announcementId,
+        uploads: uploads,
+        total_marks: announcement.total_marks || 0,
+        marks_secured: null,
+        ai_remark: null,
+      });
+    }
+
+    return this.submissionRepo.save(submission);
   }
 }

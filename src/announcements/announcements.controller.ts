@@ -22,4 +22,15 @@ export class AnnouncementsController {
   ) {
     return this.announcementsService.updateMaterials(+announcementId, materials);
   }
+
+  @Post(':announcement_id/submit')
+  @UseGuards(AuthGuard('jwt')) 
+  async submitAssignment(
+    @Param('announcement_id') announcementId: number, 
+    @Body('uploaded') uploaded: any[],
+    @Req() req: any
+  ) {
+    const userId = req.user.sub; 
+    return this.announcementsService.submitAssignment(userId, +announcementId, uploaded);
+  }
 }
