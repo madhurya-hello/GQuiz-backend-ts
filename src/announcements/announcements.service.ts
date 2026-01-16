@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Announcement, AnnouncementState } from './entities/announcement.entity';
 import { AnnouncementSubmission } from './entities/announcement-submission.entity';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
@@ -198,5 +198,40 @@ export class AnnouncementsService {
     
     announcement.state = state;
     return this.repo.save(announcement);
+  }
+
+  async findPending(classId: number) {
+    const announcements = await this.repo.find({
+      where: {
+        class_id: classId,
+        state: In([AnnouncementState.DRAFT, AnnouncementState.SCHEDULED]),
+      },
+      order: { created_at: 'DESC' },
+    });
+
+    const scheduled: any[] = [];
+    const drafts: any[] = [];
+
+    for (const a of announcements) {
+      if (a.state === AnnouncementState.SCHEDULED) {
+        scheduled.push({
+          announcement_id: a.id.toString(),
+          type: a.type,
+          title: a.title,
+          scheduled_at: a.scheduled_at,
+          state: a.state,
+        });
+      } else {
+        drafts.push({
+          announcement_id: a.id.toString(),
+          type: a.type,
+          title: a.title,
+          state: a.state,
+          created_at: a.created_at,
+        });
+      }
+    }
+
+    return { scheduled, drafts };
   }
 }

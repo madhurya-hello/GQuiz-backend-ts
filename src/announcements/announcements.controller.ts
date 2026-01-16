@@ -61,4 +61,10 @@ export class AnnouncementsController {
   ) {
     return this.announcementsService.updateVisibility(+announcementId, state);
   }
+
+  @Get(':class_id/pending')
+  @UseGuards(AuthGuard('jwt'))
+  async getPendingAnnouncements(@Param('class_id') classId: number) {
+    return this.announcementsService.findPending(+classId);
+  }
 }
