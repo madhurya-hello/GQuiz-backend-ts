@@ -234,4 +234,14 @@ export class AnnouncementsService {
 
     return { scheduled, drafts };
   }
+
+  async remove(id: number) {
+    const result = await this.repo.delete(id);
+    
+    if (result.affected === 0) {
+      throw new NotFoundException('Announcement not found');
+    }
+
+    return { message: 'Announcement deleted successfully' };
+  }
 }

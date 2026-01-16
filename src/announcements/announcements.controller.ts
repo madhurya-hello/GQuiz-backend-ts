@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req, Param, Get, Patch } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req, Param, Get, Patch, Delete } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { AnnouncementState } from './entities/announcement.entity';
@@ -66,5 +66,11 @@ export class AnnouncementsController {
   @UseGuards(AuthGuard('jwt'))
   async getPendingAnnouncements(@Param('class_id') classId: number) {
     return this.announcementsService.findPending(+classId);
+  }
+
+  @Delete(':announcement_id/delete')
+  @UseGuards(AuthGuard('jwt'))
+  async remove(@Param('announcement_id') announcementId: number) {
+    return this.announcementsService.remove(+announcementId);
   }
 }
