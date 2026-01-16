@@ -111,4 +111,68 @@ export class AnnouncementsService {
 
     return this.submissionRepo.save(submission);
   }
+
+  async findAllSubmissions(announcementId: number) {
+    // 1. Find Class ID
+    const announcement = await this.repo.findOne({ where: { id: announcementId } });
+    if (!announcement) {
+      throw new NotFoundException('Announcement not found');
+    }
+    const classId = announcement.class_id;
+
+    // 2. Get Submitted Users
+    const submissions = await this.submissionRepo.find({
+      where: { announcement_id: announcementId },
+      relations: ['user', 'user.profile']
+    });
+    const submittedUserIds = new Set(submissions.map(s => s.user_id));
+
+    const submittedList = submissions.map(sub => {
+      const user = sub.user;
+      const profile = user.profile;
+      
+      return {
+        user_id: user.id.toString(),
+        first_name: profile?.firstName || '',
+        middle_name: profile?.middleName || null,
+        last_name: profile?.lastName || '',
+        phone: profile?.phone || '',
+        email: user.email,
+        roll_no: profile?.rollNo || '',
+        uploaded: sub.uploads || [],
+        grade: sub.marks_secured ? sub.marks_secured.toString() : null
+      };
+    });
+
+    // 3. Get Pending Users
+    const members = await this.memberRepo.find({
+      where: { 
+        class_id: classId,
+        status: MemberStatus.ACTIVE
+      },
+      relations: ['user', 'user.profile']
+    });
+
+    const pendingList = members
+      .filter(member => !submittedUserIds.has(member.user_id))
+      .map(member => {
+        const user = member.user;
+        const profile = user.profile;
+
+        return {
+          user_id: user.id.toString(),
+          first_name: profile?.firstName || '',
+          middle_name: profile?.middleName || null,
+          last_name: profile?.lastName || '',
+          phone: profile?.phone || '',
+          email: user.email,
+          roll_no: profile?.rollNo || ''
+        };
+      });
+
+    return {
+      submitted: submittedList,
+      pending: pendingList
+    };
+  }
 }

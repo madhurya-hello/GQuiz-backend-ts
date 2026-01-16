@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req, Param } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req, Param, Get } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { AuthGuard } from '@nestjs/passport'; 
@@ -32,5 +32,13 @@ export class AnnouncementsController {
   ) {
     const userId = req.user.sub; 
     return this.announcementsService.submitAssignment(userId, +announcementId, uploaded);
+  }
+
+  @Get(':announcement_id/submissions')
+  @UseGuards(AuthGuard('jwt'))
+  async getSubmissions(
+    @Param('announcement_id') announcementId: number
+  ) {
+    return this.announcementsService.findAllSubmissions(+announcementId);
   }
 }
