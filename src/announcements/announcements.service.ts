@@ -175,4 +175,18 @@ export class AnnouncementsService {
       pending: pendingList
     };
   }
+
+  async gradeSubmission(announcementId: number, userId: number, grade: number) {
+  const submission = await this.submissionRepo.findOne({
+    where: { announcement_id: announcementId, user_id: userId },
+  });
+
+  if (!submission) {
+    throw new NotFoundException('Submission not found for this user and announcement');
+  }
+
+  submission.marks_secured = grade;
+
+  return this.submissionRepo.save(submission);
+}
 }
