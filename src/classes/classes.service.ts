@@ -44,7 +44,7 @@ export class ClassesService {
       const ownerMember = new ClassMember();
       ownerMember.class_id = savedClass.id;
       ownerMember.user_id = ownerId;
-      ownerMember.role = MemberRole.ADMIN;
+      ownerMember.role = MemberRole.OWNER;
       ownerMember.status = MemberStatus.ACTIVE;
 
       await queryRunner.manager.save(ClassMember, ownerMember);

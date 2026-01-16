@@ -3,6 +3,7 @@ import { Class } from './class.entity';
 import { User } from '../../users/entities/user.entity';
 
 export enum MemberRole {
+  OWNER = 'owner',
   ADMIN = 'admin',
   MEMBER = 'member',
 }
