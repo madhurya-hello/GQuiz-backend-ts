@@ -73,4 +73,18 @@ export class AnnouncementsController {
   async remove(@Param('announcement_id') announcementId: number) {
     return this.announcementsService.remove(+announcementId);
   }
+  
+  @Patch(':announcement_id/update_info')
+  @UseGuards(AuthGuard('jwt'))
+  async updateInfo(
+    @Param('announcement_id') announcementId: number,
+    @Body() body: { 
+      title?: string; 
+      description?: string; 
+      total_marks?: number; 
+      due_at?: string 
+    },
+  ) {
+    return this.announcementsService.updateInfo(+announcementId, body);
+  }
 }

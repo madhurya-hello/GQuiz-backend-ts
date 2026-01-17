@@ -244,4 +244,19 @@ export class AnnouncementsService {
 
     return { message: 'Announcement deleted successfully' };
   }
+
+  async updateInfo(id: number, body: { title?: string; description?: string; total_marks?: number; due_at?: string }) {
+    const announcement = await this.repo.findOne({ where: { id } });
+
+    if (!announcement) {
+      throw new NotFoundException('Announcement not found');
+    }
+
+    if (body.title !== undefined) announcement.title = body.title;
+    if (body.description !== undefined) announcement.description = body.description;
+    if (body.total_marks !== undefined) announcement.total_marks = body.total_marks;
+    if (body.due_at !== undefined) announcement.due_at = new Date(body.due_at);
+
+    return this.repo.save(announcement);
+  }
 }
