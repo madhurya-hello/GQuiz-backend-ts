@@ -190,13 +190,18 @@ export class AnnouncementsService {
     return this.submissionRepo.save(submission);
   }
 
-  async updateVisibility(id: number, state: AnnouncementState) {
+  async updateVisibility(id: number, state: AnnouncementState, scheduleTime?: string) {
     const announcement = await this.repo.findOne({ where: { id } });
     if (!announcement) {
       throw new NotFoundException('Announcement not found');
     }
     
     announcement.state = state;
+
+    if (state === AnnouncementState.SCHEDULED && scheduleTime) {
+      announcement.scheduled_at = new Date(scheduleTime);
+    }
+
     return this.repo.save(announcement);
   }
 

@@ -57,9 +57,13 @@ export class AnnouncementsController {
   @UseGuards(AuthGuard('jwt'))
   async updateVisibility(
     @Param('announcement_id') announcementId: number,
-    @Body('state') state: AnnouncementState,
+    @Body() body: { state: AnnouncementState; schedule_time?: string }, 
   ) {
-    return this.announcementsService.updateVisibility(+announcementId, state);
+    return this.announcementsService.updateVisibility(
+      +announcementId, 
+      body.state, 
+      body.schedule_time
+    );
   }
 
   @Get(':class_id/pending')
