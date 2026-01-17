@@ -240,4 +240,38 @@ export class ClassesService {
       };
     });
   }
+
+  async manageMember(classId: number, body: { user_id: number; action: 'promote' | 'demote' | 'kick' }) {
+    const { user_id, action } = body;
+
+    const member = await this.classMemberRepo.findOne({
+      where: { class_id: classId, user_id: user_id },
+    });
+
+    if (!member) {
+      throw new NotFoundException('Member not found in this class.');
+    }
+
+    switch (action) {
+      case 'promote':
+        // Update role to ADMIN
+        member.role = MemberRole.ADMIN;
+        await this.classMemberRepo.save(member);
+        return { message: 'Member promoted successfully.' };
+
+      case 'demote':
+        // Update role to MEMBER
+        member.role = MemberRole.MEMBER;
+        await this.classMemberRepo.save(member);
+        return { message: 'Member demoted successfully.' };
+
+      case 'kick':
+        // Delete the row
+        await this.classMemberRepo.remove(member);
+        return { message: 'Member kicked from the class successfully.' };
+
+      default:
+        throw new BadRequestException('Invalid action. Use promote, demote, or kick.');
+    }
+  }
 }

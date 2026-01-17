@@ -44,4 +44,13 @@ export class ClassesController {
   async getMembers(@Param('class_id') classId: number) {
     return this.classesService.getMembers(+classId);
   }
+
+  @Post(':class_id/member_action')
+  @UseGuards(AuthGuard('jwt'))
+  async manageMember(
+    @Param('class_id') classId: number,
+    @Body() body: { user_id: number; action: 'promote' | 'demote' | 'kick' },
+  ) {
+    return this.classesService.manageMember(+classId, body);
+  }
 }
