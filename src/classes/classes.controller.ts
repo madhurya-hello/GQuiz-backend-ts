@@ -29,4 +29,13 @@ export class ClassesController {
   async getRequests(@Param('class_id') classId: number) {
     return this.classesService.getPendingRequests(+classId);
   }
+
+  @Post(':class_id/requests/decide')
+  @UseGuards(AuthGuard('jwt'))
+  async decideRequest(
+    @Param('class_id') classId: number,
+    @Body() body: { user_id?: number; action: 'accept' | 'reject' | 'accept_all' },
+  ) {
+    return this.classesService.decideRequest(+classId, body);
+  }
 }

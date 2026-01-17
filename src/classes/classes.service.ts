@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Class } from './entities/class.entity';
@@ -133,5 +133,51 @@ export class ClassesService {
         roll_no: profile?.rollNo || null,
       };
     });
+  }
+
+  async decideRequest(classId: number, body: { user_id?: number; action: 'accept' | 'reject' | 'accept_all' }) {
+    const { user_id, action } = body;
+
+    // Handle "Accept All"
+    if (action === 'accept_all') {
+      await this.classMemberRepo.update(
+        { class_id: classId, status: MemberStatus.WAITING },
+        { status: MemberStatus.ACTIVE }
+      );
+      return { message: 'All pending requests accepted.' };
+    }
+
+    if (!user_id) {
+      throw new BadRequestException('User ID is required for accept/reject actions.');
+    }
+
+    // Handle "Accept" (Single User)
+    if (action === 'accept') {
+      const result = await this.classMemberRepo.update(
+        { class_id: classId, user_id: user_id, status: MemberStatus.WAITING },
+        { status: MemberStatus.ACTIVE }
+      );
+
+      if (result.affected === 0) {
+        throw new NotFoundException('Pending request not found for this user.');
+      }
+      return { message: 'Request accepted.' };
+    }
+
+    // Handle "Reject" (Single User)
+    if (action === 'reject') {
+      const result = await this.classMemberRepo.delete({
+        class_id: classId,
+        user_id: user_id,
+        status: MemberStatus.WAITING,
+      });
+
+      if (result.affected === 0) {
+        throw new NotFoundException('Pending request not found for this user.');
+      }
+      return { message: 'Request rejected.' };
+    }
+
+    throw new BadRequestException('Invalid action provided.');
   }
 }
