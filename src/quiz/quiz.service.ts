@@ -35,6 +35,13 @@ export class QuizService {
       quiz.validity_quiz_end = new Date(createQuizDto.validity_quiz_end);
       quiz.quiz_duration = createQuizDto.quiz_duration;
       
+      // Calculate Total Marks from Sections
+      const incomingSections = createQuizDto.quiz_section?.sections || [];
+      
+      quiz.total_marks = incomingSections.reduce((sum: number, section: any) => {
+        return sum + (Number(section.total_section_marks) || 0);
+      }, 0);
+
       // Merge constraints and violation rules into one JSON blob
       quiz.settings = {
         constraints: createQuizDto.constraints,
@@ -62,28 +69,33 @@ export class QuizService {
           return cq;
         });
         await queryRunner.manager.save(ClassQuiz, classQuizzesToSave);
-
-        // Add to Recent Activity
-        const activeMembers = await queryRunner.manager.find(ClassMember, {
-            where: { 
-                class_id: In(allowedClassIds),
-                status: MemberStatus.ACTIVE 
-            },
-            select: ['user_id']
-        });
-        if (activeMembers.length > 0) {
-            const uniqueUserIds = [...new Set(activeMembers.map(m => m.user_id))];
-            const activities = uniqueUserIds.map(userId => {
-                const activity = new UserRecentActivity();
-                activity.user_id = userId;
-                activity.entity_type = ActivityEntityType.QUIZ;
-                activity.entity_id = savedQuiz.id;
-                activity.last_interacted_at = new Date();
-                return activity;
-            });
-            await queryRunner.manager.save(UserRecentActivity, activities);
-        }
       }
+
+      // LOG RECENT ACTIVITY
+      const targetUserIds = new Set<number>([userId]);
+
+      if (allowedClassIds.length > 0) {
+        const activeMembers = await queryRunner.manager.find(ClassMember, {
+          where: { 
+            class_id: In(allowedClassIds),
+            status: MemberStatus.ACTIVE 
+          },
+          select: ['user_id']
+        });
+        activeMembers.forEach(member => targetUserIds.add(member.user_id));
+      }
+
+      // Create activity records for all unique IDs (Creator + Active Members)
+      const activities = Array.from(targetUserIds).map(uId => {
+        const activity = new UserRecentActivity();
+        activity.user_id = uId;
+        activity.entity_type = ActivityEntityType.QUIZ;
+        activity.entity_id = savedQuiz.id;
+        activity.last_interacted_at = new Date();
+        return activity;
+      });
+
+      await queryRunner.manager.save(UserRecentActivity, activities);
 
 
       // Calculate and Log Emails
@@ -144,8 +156,6 @@ export class QuizService {
       
 
       // Process Sections
-      const incomingSections = createQuizDto.quiz_section.sections;
-
       for (const secData of incomingSections) {
         const section = new QuizSection();
         section.quiz = savedQuiz;

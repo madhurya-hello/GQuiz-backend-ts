@@ -11,7 +11,7 @@ export class RefreshTokenStrategy extends PassportStrategy(
 ) {
   constructor(config: ConfigService) {
     super({
-      // FIX 1: Look for the token in the Body, specifically the 'refreshToken' field
+      // Look for the token in the Body, specifically the 'refreshToken' field
       jwtFromRequest: ExtractJwt.fromBodyField('refreshToken'),
 
       // Keep the secret (this verifies the signature of the token found in the body)
@@ -21,7 +21,7 @@ export class RefreshTokenStrategy extends PassportStrategy(
   }
 
   validate(req: Request, payload: any) {
-    // FIX 2: Get the raw token from the body to pass it to the service
+    // Get the raw token from the body to pass it to the service
     const refreshToken = req.body.refreshToken;
 
     if (!refreshToken) {

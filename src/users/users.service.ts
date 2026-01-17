@@ -177,7 +177,6 @@ export class UsersService {
     const recentClassActivities = await this.activityRepo.find({
       where: { user_id: userId, entity_type: ActivityEntityType.CLASS },
       order: { last_interacted_at: 'DESC' },
-      take: 20,
       select: ['entity_id'],
     });
 
@@ -246,7 +245,7 @@ export class UsersService {
             admins: members
               .filter(
                 (m) =>
-                  m.role === MemberRole.ADMIN &&
+                  (m.role === MemberRole.ADMIN || m.role === MemberRole.OWNER) &&
                   m.status === MemberStatus.ACTIVE,
               )
               .map((m) => m.user_id),
@@ -271,7 +270,6 @@ export class UsersService {
     const recentQuizActivities = await this.activityRepo.find({
       where: { user_id: userId, entity_type: ActivityEntityType.QUIZ },
       order: { last_interacted_at: 'DESC' },
-      take: 20,
       select: ['entity_id'],
     });
 

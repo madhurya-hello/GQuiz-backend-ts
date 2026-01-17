@@ -41,7 +41,7 @@ export class AuthController {
     return this.authService.signin(data);
   }
 
-  @UseGuards(AuthGuard('jwt-refresh')) // Use the new strategy name
+  @UseGuards(AuthGuard('jwt-refresh')) 
   @Post('refresh')
   refreshTokens(@Req() req: any) {
     const userId = req.user.sub;
