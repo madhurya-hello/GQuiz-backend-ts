@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req, Param } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req, Param, Get } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { CreateClassDto } from './dto/create-class.dto';
 import { AuthGuard } from '@nestjs/passport'; 
@@ -22,5 +22,11 @@ export class ClassesController {
   ) {
     const userId = req.user.sub;
     return this.classesService.requestToJoin(+classId, userId);
+  }
+
+  @Get(':class_id/requests')
+  @UseGuards(AuthGuard('jwt'))
+  async getRequests(@Param('class_id') classId: number) {
+    return this.classesService.getPendingRequests(+classId);
   }
 }

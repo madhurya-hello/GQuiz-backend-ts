@@ -109,4 +109,29 @@ export class ClassesService {
         : 'Request to join submitted. Waiting for approval.' 
     };
   }
+
+  async getPendingRequests(classId: number) {
+    const requests = await this.classMemberRepo.find({
+      where: {
+        class_id: classId,
+        status: MemberStatus.WAITING,
+      },
+      relations: ['user', 'user.profile'], 
+    });
+
+    // Map to the requested JSON format
+    return requests.map((member) => {
+      const user = member.user;
+      const profile = user.profile; 
+
+      return {
+        user_id: user.id.toString(),
+        email: user.email,
+        first_name: profile?.firstName || null,
+        middle_name: profile?.middleName || null,
+        last_name: profile?.lastName || null,
+        roll_no: profile?.rollNo || null,
+      };
+    });
+  }
 }
