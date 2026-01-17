@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Class } from './entities/class.entity';
@@ -10,6 +10,7 @@ import { UserRecentActivity, ActivityEntityType } from '../users/entities/user-r
 export class ClassesService {
   constructor(
     @InjectRepository(Class) private classRepo: Repository<Class>,
+    @InjectRepository(ClassMember) private classMemberRepo: Repository<ClassMember>,
     private dataSource: DataSource, 
   ) {}
 
@@ -68,5 +69,29 @@ export class ClassesService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async requestToJoin(classId: number, userId: number) {
+    // Check if the user is already associated with this class
+    const existingMember = await this.classMemberRepo.findOne({
+      where: { class_id: classId, user_id: userId },
+    });
+
+    // If present, do nothing
+    if (existingMember) {
+      return { message: 'User is already a member or has a pending request.' };
+    }
+
+    // If not present, create a new record
+    const newRequest = this.classMemberRepo.create({
+      class_id: classId,
+      user_id: userId,
+      role: MemberRole.MEMBER,    
+      status: MemberStatus.WAITING, 
+    });
+
+    await this.classMemberRepo.save(newRequest);
+
+    return { message: 'Request to join class submitted successfully.' };
   }
 }
