@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, In } from 'typeorm';
 import { Class } from './entities/class.entity';
 import { ClassMember, MemberRole, MemberStatus } from './entities/class-member.entity';
 import { CreateClassDto } from './dto/create-class.dto';
@@ -179,5 +179,65 @@ export class ClassesService {
     }
 
     throw new BadRequestException('Invalid action provided.');
+  }
+
+  async getMembers(classId: number) {
+    const members = await this.classMemberRepo.find({
+      where: {
+        class_id: classId,
+        status: In([MemberStatus.ACTIVE, MemberStatus.PAST]), 
+      },
+      relations: ['user', 'user.profile'],
+    });
+
+    return members.map((member) => {
+      const user = member.user;
+      const profile = user.profile;
+      
+      const social = profile?.social_links || {};
+      const academic = profile?.academic_info || {};
+      const hidden = profile?.hiddenElements || [];
+
+      // Helper to check if a field should be hidden
+      const getValueOrNull = (key: string, value: any) => {
+        if (hidden.includes(key)) return null;
+        return value !== undefined && value !== null ? value : null;
+      };
+
+      const isAdmin = member.role === MemberRole.ADMIN || member.role === MemberRole.OWNER;
+
+      return {
+        user_id: user.id.toString(),
+        status: member.status,
+        first_name: profile?.firstName || '',
+        middle_name: profile?.middleName || '',
+        last_name: profile?.lastName || '',
+        
+        // Personal info
+        dob: getValueOrNull('dob', profile?.dob),
+        gender: getValueOrNull('gender', profile?.gender),
+        phone: getValueOrNull('phone', profile?.phone),
+        email: getValueOrNull('email', user.email),
+        
+        // Social Links
+        twitter: getValueOrNull('twitter', social.twitter),
+        linkedin: getValueOrNull('linkedin', social.linkedin),
+        facebook: getValueOrNull('facebook', social.facebook),
+        instagram: getValueOrNull('instagram', social.instagram),
+
+        // Academic Info
+        university_name: getValueOrNull('university_name', academic.university_name),
+        current_semester: getValueOrNull('current_semester', academic.current_semester),
+        current_college_section: getValueOrNull('current_college_section', academic.current_college_section),
+        current_cgpa: getValueOrNull('current_cgpa', academic.current_cgpa),
+        school_name: getValueOrNull('school_name', academic.school_name),
+        current_standard: getValueOrNull('current_standard', academic.current_standard),
+        current_school_section: getValueOrNull('current_school_section', academic.current_school_section),
+
+        roll_no: getValueOrNull('roll_no', profile?.rollNo),
+        
+        is_admin: isAdmin,
+      };
+    });
   }
 }

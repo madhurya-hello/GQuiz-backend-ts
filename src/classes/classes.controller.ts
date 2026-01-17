@@ -38,4 +38,10 @@ export class ClassesController {
   ) {
     return this.classesService.decideRequest(+classId, body);
   }
+
+  @Get(':class_id/members')
+  @UseGuards(AuthGuard('jwt'))
+  async getMembers(@Param('class_id') classId: number) {
+    return this.classesService.getMembers(+classId);
+  }
 }
