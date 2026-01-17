@@ -1,4 +1,4 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Class } from './entities/class.entity';
@@ -72,26 +72,41 @@ export class ClassesService {
   }
 
   async requestToJoin(classId: number, userId: number) {
-    // Check if the user is already associated with this class
+    // Check if user is already a member
     const existingMember = await this.classMemberRepo.findOne({
       where: { class_id: classId, user_id: userId },
     });
 
-    // If present, do nothing
     if (existingMember) {
       return { message: 'User is already a member or has a pending request.' };
     }
 
-    // If not present, create a new record
-    const newRequest = this.classMemberRepo.create({
+    // Check 'approval_required'
+    const classEntity = await this.classRepo.findOne({ where: { id: classId } });
+
+    if (!classEntity) {
+      throw new NotFoundException('Class not found');
+    }
+
+    // If approval is required -> WAITING, otherwise -> ACTIVE
+    const initialStatus = classEntity.approval_required 
+      ? MemberStatus.WAITING 
+      : MemberStatus.ACTIVE;
+
+    // Create the new member record
+    const newMember = this.classMemberRepo.create({
       class_id: classId,
       user_id: userId,
-      role: MemberRole.MEMBER,    
-      status: MemberStatus.WAITING, 
+      role: MemberRole.MEMBER,
+      status: initialStatus,
     });
 
-    await this.classMemberRepo.save(newRequest);
+    await this.classMemberRepo.save(newMember);
 
-    return { message: 'Request to join class submitted successfully.' };
+    return { 
+      message: initialStatus === MemberStatus.ACTIVE 
+        ? 'Joined class successfully.' 
+        : 'Request to join submitted. Waiting for approval.' 
+    };
   }
 }
