@@ -6,9 +6,13 @@ import { Class } from './entities/class.entity';
 import { ClassMember } from './entities/class-member.entity';
 import { ClassQuiz } from './entities/class-quiz.entity';
 import { Quiz } from '../quiz/entities/quiz.entity';
+import { AnnouncementsModule } from '../announcements/announcements.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Class, ClassMember, ClassQuiz, Quiz])],
+  imports: [
+    TypeOrmModule.forFeature([Class, ClassMember, ClassQuiz, Quiz]), 
+    AnnouncementsModule
+  ],
   controllers: [ClassesController],
   providers: [ClassesService],
 })

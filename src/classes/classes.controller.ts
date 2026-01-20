@@ -2,10 +2,14 @@ import { Controller, Post, Body, UseGuards, Req, Param, Get } from '@nestjs/comm
 import { ClassesService } from './classes.service';
 import { CreateClassDto } from './dto/create-class.dto';
 import { AuthGuard } from '@nestjs/passport'; 
+import { AnnouncementsService } from '../announcements/announcements.service';
 
 @Controller('class')
 export class ClassesController {
-  constructor(private readonly classesService: ClassesService) {}
+  constructor(
+    private readonly classesService: ClassesService,
+    private readonly announcementsService: AnnouncementsService 
+  ) {}
 
   @Post('create')
   @UseGuards(AuthGuard('jwt')) 
@@ -52,5 +56,15 @@ export class ClassesController {
     @Body() body: { user_id: number; action: 'promote' | 'demote' | 'kick' },
   ) {
     return this.classesService.manageMember(+classId, body);
+  }
+
+  @Get(':class_id/announcements')
+  @UseGuards(AuthGuard('jwt'))
+  async getClassAnnouncements(
+    @Param('class_id') classId: number, 
+    @Req() req: any
+  ) {
+    const userId = req.user.sub;
+    return this.announcementsService.findAllPublished(+classId, userId);
   }
 }
