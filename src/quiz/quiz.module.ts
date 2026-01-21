@@ -5,10 +5,11 @@ import { QuizController } from './quiz.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { UserProfile } from '../users/entities/user-profile.entity';
 import { ClassMember } from '../classes/entities/class-member.entity';
+import { Quiz } from './entities/quiz.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserProfile, ClassMember]), 
+    TypeOrmModule.forFeature([UserProfile, ClassMember, Quiz]), 
     NotificationsModule
   ],
   controllers: [QuizController],
