@@ -20,5 +20,6 @@ import { AnnouncementSubmission } from './entities/announcement-submission.entit
   ],
   controllers: [AnnouncementsController],
   providers: [AnnouncementsService],
+  exports: [AnnouncementsService],
 })
 export class AnnouncementsModule {}

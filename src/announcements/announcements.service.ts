@@ -264,4 +264,51 @@ export class AnnouncementsService {
 
     return this.repo.save(announcement);
   }
+
+  async findAllPublished(classId: number, userId: number) {
+    const announcements = await this.repo.find({
+      where: { 
+        class_id: classId, 
+        state: AnnouncementState.PUBLISHED 
+      },
+      order: { created_at: 'DESC' }, // show newest first
+    });
+
+    if (announcements.length === 0) return [];
+
+    const announcementIds = announcements.map(a => a.id);
+    const submissions = await this.submissionRepo.find({
+      where: {
+        user_id: userId,
+        announcement_id: In(announcementIds),
+      },
+    });
+
+    const submissionMap = new Map();
+    submissions.forEach(sub => submissionMap.set(sub.announcement_id, sub));
+
+    return announcements.map(a => {
+      const submission = submissionMap.get(a.id);
+      
+      return {
+        announcement_id: a.id.toString(),
+        owner_id: a.user_id.toString(),
+        class_id: a.class_id.toString(),
+        quiz_id: a.quiz_id ? a.quiz_id.toString() : null,
+        type: a.type,
+        state: a.state,
+        title: a.title,
+        description: a.description,
+        materials: a.materials || [],
+        due_date: a.due_at,
+        scheduled_at: a.scheduled_at,
+        total_marks: a.total_marks || 0,
+        created_at: a.created_at,
+        updated_at: a.updated_at,
+        is_assignment_submitted: !!submission, 
+        uploaded: submission ? submission.uploads : [], 
+        is_quiz_completed: false 
+      };
+    });
+  }
 }

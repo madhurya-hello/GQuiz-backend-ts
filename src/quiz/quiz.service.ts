@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { Quiz } from './entities/quiz.entity';
 import { QuizSection } from './entities/quiz-section.entity';
 import { Question } from './entities/question.entity';
@@ -14,6 +15,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 @Injectable()
 export class QuizService {
   constructor(
+    @InjectRepository(Quiz) private quizRepository: Repository<Quiz>,
     private dataSource: DataSource,
     private notificationsService: NotificationsService,
   ) {}
@@ -236,5 +238,103 @@ export class QuizService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async getQuizForAttendance(quizId: number) {
+    const quiz = await this.quizRepository.findOne({
+      where: { id: quizId },
+      relations: [
+        'sections', 
+        'sections.questions', 
+        'sections.questions.options'
+      ],
+      order: {
+        sections: { section_no: 'ASC' }, 
+      },
+    });
+
+    if (!quiz) {
+      throw new NotFoundException('Quiz not found');
+    }
+
+    quiz.sections.forEach(section => {
+      section.questions.sort((a, b) => a.id - b.id);
+      section.questions.forEach(q => {
+        if (q.options) {
+          q.options.sort((a, b) => a.option_no - b.option_no);
+        }
+      });
+    });
+
+    return {
+      name: quiz.name,
+      description: quiz.description,
+      status: quiz.status,
+      validity_quiz_start: quiz.validity_quiz_start,
+      validity_quiz_end: quiz.validity_quiz_end,
+      quiz_duration: quiz.quiz_duration,
+      
+      constraints: quiz.settings?.constraints || {},
+      upon_violation: quiz.settings?.upon_violation || {},
+
+      quiz_access: {
+        allowed_email_domains: quiz.allowed_email_domains || [],
+        blocked_email_domains: quiz.blocked_email_domains || [],
+        allowed_emails: quiz.allowed_emails || [],
+        blocked_emails: quiz.blocked_emails || [],
+        allowed_classes: [], 
+      },
+
+      quiz_section: {
+        quiz_division: quiz.sections.length,
+        sections: quiz.sections.map(section => {
+          const sSettings = section.section_settings || {};
+          
+          return {
+            section_no: section.section_no,
+            section_name: section.section_name,
+            total_section_marks: section.total_section_marks,
+            
+            questions_style: sSettings.questions_style,
+            time_limit: sSettings.time_limit,
+            questions_limit: sSettings.questions_limit,
+            shuffle_questions: sSettings.shuffle_questions,
+            shuffle_question_order: sSettings.shuffle_question_order,
+
+            questions: section.questions.map(q => {
+              const qMeta = q.metadata || {};
+
+              const correctIndices: number[] = [];
+              if (q.options) {
+                q.options.forEach((opt, index) => {
+                  if (opt.is_correct) correctIndices.push(index);
+                });
+              }
+
+              const questionObj: any = {
+                question_text: q.question_text,
+                image_urls: q.image_urls || [],
+                is_compulsory: q.is_compulsory,
+                positive_mark: q.positive_mark,
+                negative_mark: q.negative_mark,
+                answer_type: q.answer_type,
+                ...qMeta
+              };
+
+              if (q.options && q.options.length > 0) {
+                questionObj.options = q.options.map(opt => ({
+                  option_no: opt.option_no,
+                  text: opt.text,
+                  image_urls: opt.image_urls || []
+                }));
+                questionObj.correct_options_index = correctIndices;
+              }
+
+              return questionObj;
+            })
+          };
+        })
+      }
+    };
   }
 }
